@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>장학 길잡이</title>
+<meta name="description" content="한양대 서울캠퍼스 장학금 공개 안내를 바탕으로 답하는 비공식 챗봇">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%230b6e4f'/><path d='M7 10h18M7 16h18M7 22h11' stroke='white' stroke-width='3'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --desk: #d9e8e0; --paper: #ffffff; --ink: #17332c; --soft: #4c665e;
+    --rule: #9cc1b1; --green: #0b6e4f; --stamp: #bf2a2a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; height: 100dvh; background: var(--desk); color: var(--ink);
+    font: 400 16px/1.7 "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    word-break: keep-all; overflow-wrap: anywhere;
+  }
+  a { color: var(--green); text-underline-offset: 3px; }
+  button, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
+
+  .sheet {
+    height: 100%; max-width: 1080px; margin: 0 auto; background: var(--paper);
+    display: grid; grid-template-columns: 320px minmax(0, 1fr);
+    border-inline: 1px solid var(--rule);
+  }
+
+  /* 왼쪽: 고지서처럼 생긴 접수 일정 */
+  .slip { padding: 32px 24px; border-right: 2px dashed var(--rule); overflow-y: auto; }
+  .slip h1 { margin: 0 0 4px; font-size: 30px; line-height: 1.25; font-weight: 700; letter-spacing: -.02em; }
+  .slip > p { margin: 0; color: var(--soft); font-size: 15px; }
+  .slip h2 { margin: 32px 0 0; padding-bottom: 8px; font-size: 16px; font-weight: 700; border-bottom: 2px solid var(--green); }
+  .due { margin: 0; }
+  .due div { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  .due dt { font-weight: 500; }
+  .due dd { margin: 0; }
+  .due .when { grid-column: 1; color: var(--soft); font-size: 14px; }
+  .due .left { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-weight: 700; font-size: 20px; color: var(--stamp); }
+  .due .left.over { color: var(--soft); font-size: 16px; }
+  .slip .note { margin-top: 24px; font-size: 14px; }
+
+  /* 오른쪽: 대화 */
+  .talk { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+  .log { flex: 1; overflow-y: auto; padding: 32px 32px 16px; }
+  .start h2 { margin: 0 0 12px; font-size: 20px; }
+  .ask-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+  .ask-list button {
+    width: 100%; padding: 13px 4px; text-align: left; background: none; border: 0;
+    border-bottom: 1px solid var(--rule); cursor: pointer;
+  }
+  .ask-list button:hover { background: #eef6f2; }
+
+  .q { margin: 28px 0 0; padding: 10px 16px; width: fit-content; max-width: 85%; margin-left: auto; background: var(--green); color: #fff; white-space: pre-wrap; }
+  .start + .q, .q:first-child { margin-top: 0; }
+  .a { margin: 16px 0 0; max-width: 62ch; }
+  .a p { margin: 0 0 8px; }
+  .a ul { margin: 0 0 8px; padding-left: 20px; }
+  .a .none {
+    display: inline-block; margin-bottom: 8px; padding: 1px 10px; border: 2px solid var(--stamp);
+    color: var(--stamp); font-weight: 700; font-size: 15px; transform: rotate(-2deg);
+  }
+  .src { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--rule); font-size: 14px; color: var(--soft); }
+  .src a { display: block; width: fit-content; }
+  .wait { color: var(--soft); }
+  .fail { color: var(--stamp); }
+  .fail button { margin-left: 8px; padding: 2px 12px; background: none; border: 1px solid var(--stamp); cursor: pointer; }
+
+  textarea:focus-visible { outline: none; }
+  form { padding: 12px 32px 20px; border-top: 1px solid var(--rule); }
+  .row { display: flex; border: 2px solid var(--ink); }
+  .row:focus-within { border-color: var(--green); }
+  textarea { flex: 1; min-width: 0; padding: 12px 14px; border: 0; resize: none; background: none; max-height: 140px; outline: none; }
+  .row button { padding: 0 22px; border: 0; background: var(--ink); color: #fff; font-weight: 700; cursor: pointer; }
+  .row button:disabled { background: #8a9c95; cursor: default; }
+  form p { margin: 8px 0 0; font-size: 13px; color: var(--soft); }
+  .hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  @media (max-width: 760px) {
+    .sheet { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); border: 0; }
+    .slip { padding: 16px 20px 0; border-right: 0; border-bottom: 2px dashed var(--rule); }
+    .slip h1 { font-size: 22px; }
+    .slip > p { font-size: 14px; }
+    .slip h2, .slip .note { display: none; }
+    .due { margin-top: 8px; border-top: 1px solid var(--rule); }
+    .due div { padding: 6px 0; }
+    .due div:last-child { border-bottom: 0; }
+    .due dt { font-size: 15px; }
+    .due .when { font-size: 13px; }
+    .due .left { font-size: 17px; }
+    .log { padding: 20px 20px 12px; }
+    form { padding: 10px 20px 14px; }
+  }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <header class="slip">
+    <h1>장학 길잡이</h1>
+    <p>한양대 서울캠퍼스 장학금을 물어보세요</p>
+    <h2>2027년 1학기 신청 마감</h2>
+    <dl class="due" id="due"></dl>
+    <p class="note">학생이 만든 비공식 챗봇이에요. 2026년 12월 27일에 확인한 공개 안내로 답하니, 신청 전에 <a href="https://sc.hanyang.ac.kr/-12" target="_blank" rel="noopener">학교 장학공지</a>를 꼭 확인하세요.</p>
+  </header>
+
+  <main class="talk">
+    <div class="log" id="log" role="log" aria-live="polite" tabindex="0" aria-label="대화 내용">
+      <section class="start" id="start">
+        <h2>이런 걸 물어볼 수 있어요</h2>
+        <ul class="ask-list" id="examples"></ul>
+      </section>
+    </div>
+    <form id="form">
+      <div class="row">
+        <label class="hide" for="input">장학금 질문</label>
+        <textarea id="input" rows="1" maxlength="500" placeholder="예: 복학생도 신청할 수 있나요?"></textarea>
+        <button id="send">보내기</button>
+      </div>
+      <p>비공식 챗봇이라 틀릴 수 있어요. 이름, 학번, 계좌번호는 적지 마세요.</p>
+    </form>
+  </main>
+</div>
+
+<script>
+const DEADLINES = [
+  { name: '국가장학금 1차', when: '1월 7일(목) 오후 6시까지', end: '2027-01-07T18:00:00+09:00' },
+  { name: '가구원 동의, 서류', when: '1월 14일(목) 오후 6시까지', end: '2027-01-14T18:00:00+09:00' },
+  { name: '교내 가계곤란장학', when: '1월 31일(일) 밤 11:59까지', end: '2027-01-31T23:59:59+09:00' }
+];
+const EXAMPLES = [
+  '지금 신청할 수 있는 장학금은 뭐예요?',
+  '성적장학금은 몇 등까지 받아요?',
+  '국가장학금이랑 교내장학금을 같이 받을 수 있어요?',
+  '1차 신청을 놓치면 어떻게 돼요?'
+];
+const $ = id => document.getElementById(id);
+const log = $('log'), input = $('input'), send = $('send');
+const history = [];
+let busy = false;
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+const dayNumber = d => Math.floor((d.getTime() + 9 * 3600e3) / 864e5); // 한국 날짜 기준
+for (const d of DEADLINES) {
+  const end = new Date(d.end), now = new Date();
+  const days = dayNumber(end) - dayNumber(now);
+  const over = now > end;
+  const row = el('div');
+  row.append(el('dt', '', d.name), el('dd', 'when', d.when),
+    el('dd', over ? 'left over' : 'left', over ? '마감' : days === 0 ? '오늘' : days + '일 남음'));
+  $('due').append(row);
+}
+for (const text of EXAMPLES) {
+  const item = el('li'), button = el('button', '', text);
+  button.type = 'button';
+  button.onclick = () => ask(text);
+  item.append(button);
+  $('examples').append(item);
+}
+
+// 답은 글자로만 넣어서, AI 답변에 코드가 섞여도 실행되지 않습니다.
+function renderAnswer(box, data) {
+  box.replaceChildren();
+  if (data.notFound) box.append(el('span', 'none', '자료에 없음'));
+  let list = null;
+  for (const line of data.answer.split('\n').map(l => l.trim())) {
+    if (!line) { list = null; continue; }
+    if (/^[-•*]\s+/.test(line)) {
+      if (!list) box.append(list = el('ul'));
+      list.append(el('li', '', line.replace(/^[-•*]\s+/, '')));
+    } else {
+      list = null;
+      box.append(el('p', '', line));
+    }
+  }
+  if (data.sources.length) {
+    const src = el('div', 'src', '근거 자료');
+    for (const s of data.sources) {
+      const link = el('a', '', s.title);
+      link.href = s.url; link.target = '_blank'; link.rel = 'noopener';
+      src.append(link);
+    }
+    box.append(src);
+  }
+}
+
+async function ask(text) {
+  text = text.trim();
+  if (!text || busy) return;
+  $('start')?.remove();
+  history.push({ role: 'user', text });
+  const question = el('div', 'q', text);
+  log.append(question);
+  input.value = ''; resize();
+  await answer(question);
+}
+
+async function answer(question) {
+  busy = true; send.disabled = true;
+  const box = el('div', 'a');
+  box.append(el('p', 'wait', '자료를 찾아보고 있어요…'));
+  log.append(box);
+  log.scrollTop = log.scrollHeight;
+  try {
+    const response = await fetch('/api/chat', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: history })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || '답을 받지 못했어요. 잠시 뒤 다시 보내 주세요.');
+    history.push({ role: 'bot', text: data.answer });
+    renderAnswer(box, data);
+  } catch (error) {
+    const message = error instanceof TypeError ? '인터넷 연결을 확인하고 다시 보내 주세요.' : error.message;
+    const line = el('p', 'fail', message), retry = el('button', '', '다시 보내기');
+    retry.type = 'button';
+    retry.onclick = () => { if (!busy) { box.remove(); answer(question); } };
+    line.append(retry);
+    box.replaceChildren(line);
+    // 실패한 뒤 새 질문을 보내도 대화가 이어지도록 마지막 질문은 기록에 남겨 둡니다.
+  } finally {
+    busy = false; send.disabled = false;
+    log.scrollTop = question.offsetTop - log.offsetTop - 16;
+    if (matchMedia('(hover: hover)').matches) input.focus();
+  }
+}
+
+function resize() { input.style.height = 'auto'; input.style.height = input.scrollHeight + 'px'; }
+input.addEventListener('input', resize);
+input.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(input.value); }
+});
+$('form').addEventListener('submit', e => { e.preventDefault(); ask(input.value); });
+</script>
+</body>
+</html>
