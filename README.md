@@ -4,7 +4,7 @@
 
 - `index.html`: 화면
 - `api/chat.js`: 자료와 질문을 Gemini에 보내는 서버 코드
-- `data/knowledge.js`: 챗봇이 근거로 쓰는 자료 (2026-12-27 확인)
+- `data/knowledge.js`: 챗봇이 근거로 쓰는 자료 (2026-12-27 확인, 교외장학 포함)
 
 ## 배포
 
